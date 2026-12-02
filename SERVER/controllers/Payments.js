@@ -8,7 +8,7 @@ const {
   courseEnrollmentEmail,
 } = require("../mail/templates/courseEnrollmentEmail")
 const { paymentSuccessEmail } = require("../mail/templates/paymentSuccessEmail")
-const CourseProgress = require("../models/CourseProgress")
+const CourseProgress = require("../models/courseProgress")
 
 exports.getRazorpayKey = (req, res) => {
   if (!process.env.RAZORPAY_KEY) {
