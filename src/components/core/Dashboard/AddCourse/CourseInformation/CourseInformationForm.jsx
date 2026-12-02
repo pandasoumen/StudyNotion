@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { useDispatch, useSelector } from 'react-redux';
 import { addCourseDetails, editCourseDetails, fetchCourseCategories } from '../../../../../services/operations/courseDetailsAPI';
 import { HiOutlineCurrencyRupee } from 'react-icons/hi';
-import { BiUpload } from 'react-icons/bi';
 import RequirementField from './RequirementField';
 import { setStep, setCourse} from '../../../../../slices/courseSlice';
 import IconBtn from '../../../../common/IconBtn';
@@ -40,27 +39,34 @@ const CourseInformationForm = () => {
             setValue("courseTitle", course.courseName);
             setValue("courseShortDesc", course.courseDescription);
             setValue("coursePrice", course.price);
-            setValue("courseTags", course.tag);
+            setValue("courseTags", course.tag?.join(", "));
             setValue("courseBenefits", course.whatYouWillLearn);
-            setValue("courseCategory", course.category);
-            setValue("courseRequirements", course.instructions);
-            setValue("courseImage", course.thumbnail);
+            setValue("courseCategory", course.category?._id || course.category);
         }
 
         getCategories();
-    },[])
+    },[course, editCourse, setValue])
+
+    const getTagList = (tags = "") =>
+        tags.split(",").map((tag) => tag.trim()).filter(Boolean)
 
     const isFormUpdated = () => {
         const currentValues = getValues();
+        const currentCategory = typeof currentValues.courseCategory === "string"
+            ? currentValues.courseCategory
+            : currentValues.courseCategory?._id;
+        const savedCategory = course.category?._id || course.category;
+        const currentTags = getTagList(currentValues.courseTags);
+        const hasNewImage = currentValues.thumbnailImage?.[0];
+
         if(currentValues.courseTitle !== course.courseName ||
             currentValues.courseShortDesc !== course.courseDescription ||
             currentValues.coursePrice !== course.price ||
-            currentValues.courseTitle !== course.courseName ||
-            //currentValues.courseTags.toString() !== course.tag.toString() ||
+            currentTags.join(",") !== (course.tag || []).join(",") ||
             currentValues.courseBenefits !== course.whatYouWillLearn ||
-            currentValues.courseCategory._id !== course.category._id ||
-            //currentValues.courseImage !== course.thumbnail ||
-            currentValues.courseRequirements.toString() !== course.instructions.toString() )
+            currentCategory !== savedCategory ||
+            hasNewImage ||
+            (currentValues.courseRequirements || []).toString() !== (course.instructions || []).toString() )
             return true;
         else
             return false;
@@ -70,8 +76,12 @@ const CourseInformationForm = () => {
     const onSubmit = async(data) => {
 
         if(editCourse) {
-            if(isFormUpdated()) {
-                const currentValues = getValues();
+            if(!isFormUpdated()) {
+                toast.error("No changes made so far");
+                return;
+            }
+
+            const currentValues = getValues();
             const formData = new FormData();
 
             formData.append("courseId", course._id);
@@ -91,11 +101,19 @@ const CourseInformationForm = () => {
                 formData.append("whatYouWillLearn", data.courseBenefits);
             }
 
-            if(currentValues.courseCategory._id !== course.category._id) {
+            if(currentValues.courseCategory !== (course.category?._id || course.category)) {
                 formData.append("category", data.courseCategory);
             }
 
-            if(currentValues.courseRequirements.toString() !== course.instructions.toString()) {
+            if(getTagList(currentValues.courseTags).join(",") !== (course.tag || []).join(",")) {
+                formData.append("tag", JSON.stringify(getTagList(data.courseTags)));
+            }
+
+            if(currentValues.thumbnailImage?.[0]) {
+                formData.append("thumbnailImage", currentValues.thumbnailImage[0]);
+            }
+
+            if((currentValues.courseRequirements || []).toString() !== (course.instructions || []).toString()) {
                 formData.append("instructions", JSON.stringify(data.courseRequirements));
             }
 
@@ -103,16 +121,9 @@ const CourseInformationForm = () => {
             const result = await editCourseDetails(formData, token);
             setLoading(false);
             if(result) {
-                setStep(2);
+                dispatch(setStep(2));
                 dispatch(setCourse(result));
             }
-            } 
-            else {
-                toast.error("NO Changes made so far");
-            }
-            console.log("PRINTING FORMDATA", formData);
-            console.log("PRINTING result", result);
-
             return;
         }
 
@@ -123,7 +134,9 @@ const CourseInformationForm = () => {
         formData.append("price", data.coursePrice);
         formData.append("whatYouWillLearn", data.courseBenefits);
         formData.append("category", data.courseCategory);
+        formData.append("tag", JSON.stringify(getTagList(data.courseTags)));
         formData.append("instructions", JSON.stringify(data.courseRequirements));
+        formData.append("thumbnailImage", data.thumbnailImage[0]);
         formData.append("status", COURSE_STATUS.DRAFT);
 
         setLoading(true);
@@ -131,12 +144,10 @@ const CourseInformationForm = () => {
         console.log("PRINTING FORMDATA", formData);
         const result = await addCourseDetails(formData,token);
         if(result) {
-            setStep(2);
+            dispatch(setStep(2));
             dispatch(setCourse(result));
         }
         setLoading(false);
-        console.log("PRINTING FORMDATA", formData);
-        console.log("PRINTING result", result);
 
     }
 
@@ -219,6 +230,33 @@ const CourseInformationForm = () => {
             )}
         </div>
 
+        <div>
+            <label htmlFor='courseTags'>Course Tags<sup>*</sup></label>
+            <input
+                id='courseTags'
+                placeholder='JavaScript, React, Web Development'
+                {...register("courseTags", {required:true})}
+                className='w-full'
+            />
+            {errors.courseTags && (
+                <span>At least one course tag is required**</span>
+            )}
+        </div>
+
+        <div>
+            <label htmlFor='thumbnailImage'>Course Thumbnail{!editCourse && <sup>*</sup>}</label>
+            <input
+                id='thumbnailImage'
+                type='file'
+                accept='image/*'
+                {...register("thumbnailImage", {required: !editCourse})}
+                className='w-full'
+            />
+            {errors.thumbnailImage && (
+                <span>A course thumbnail is required**</span>
+            )}
+        </div>
+
         {/* create a custom component for handling tags input */}
         {/* <ChipInput
             label="Tags"
@@ -262,6 +300,7 @@ const CourseInformationForm = () => {
             errors={errors}
             setValue={setValue}
             getValues={getValues}
+            initialRequirements={editCourse ? course.instructions : undefined}
         />
         <div>
             {

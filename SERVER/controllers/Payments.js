@@ -10,6 +10,20 @@ const {
 const { paymentSuccessEmail } = require("../mail/templates/paymentSuccessEmail")
 const CourseProgress = require("../models/CourseProgress")
 
+exports.getRazorpayKey = (req, res) => {
+  if (!process.env.RAZORPAY_KEY) {
+    return res.status(503).json({
+      success: false,
+      message: "Payment configuration is unavailable",
+    })
+  }
+
+  return res.status(200).json({
+    success: true,
+    key: process.env.RAZORPAY_KEY,
+  })
+}
+
 // Capture the payment and initiate the Razorpay order
 exports.capturePayment = async (req, res) => {
   const { courses } = req.body

@@ -7,6 +7,7 @@ import { apiConnector } from "../apiconnector"
 import { studentEndpoints } from "../apis"
 
 const {
+  RAZORPAY_KEY_API,
   COURSE_PAYMENT_API,
   COURSE_VERIFY_API,
   SEND_PAYMENT_SUCCESS_EMAIL_API,
@@ -64,9 +65,16 @@ export async function BuyCourse(
     }
     console.log("PAYMENT RESPONSE FROM BACKEND............", orderResponse.data)
 
+    const keyResponse = await apiConnector("GET", RAZORPAY_KEY_API)
+    const razorpayKey = keyResponse?.data?.key
+
+    if (!keyResponse?.data?.success || !razorpayKey) {
+      throw new Error("Payment configuration is unavailable.")
+    }
+
     // Opening the Razorpay SDK
     const options = {
-      key: process.env.REACT_APP_RAZORPAY_KEY,
+      key: razorpayKey,
       currency: orderResponse.data.data.currency,
       amount: `${orderResponse.data.data.amount}`,
       order_id: orderResponse.data.data.id,

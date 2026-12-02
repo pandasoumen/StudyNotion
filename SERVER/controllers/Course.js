@@ -24,11 +24,14 @@ exports.createCourse = async (req, res) => {
       instructions: _instructions,
     } = req.body
     // Get thumbnail image from request files
-    const thumbnail = req.files.thumbnailImage
+    const thumbnail = req.files?.thumbnailImage
 
-    // Convert the tag and instructions from stringified Array to Array
-    const tag = JSON.parse(_tag)
-    const instructions = JSON.parse(_instructions)
+    // Convert multipart form fields into arrays before validating them.
+    const tag = typeof _tag === "string" ? JSON.parse(_tag) : _tag
+    const instructions =
+      typeof _instructions === "string"
+        ? JSON.parse(_instructions)
+        : _instructions
 
     console.log("tag", tag)
     console.log("instructions", instructions)
@@ -39,9 +42,11 @@ exports.createCourse = async (req, res) => {
       !courseDescription ||
       !whatYouWillLearn ||
       !price ||
+      !Array.isArray(tag) ||
       !tag.length ||
       !thumbnail ||
       !category ||
+      !Array.isArray(instructions) ||
       !instructions.length
     ) {
       return res.status(400).json({
@@ -140,6 +145,10 @@ exports.editCourse = async (req, res) => {
 
     if (!course) {
       return res.status(404).json({ error: "Course not found" })
+    }
+
+    if (course.instructor.toString() !== req.user.id) {
+      return res.status(403).json({ error: "You can only edit your own courses" })
     }
 
     // If Thumbnail Image is found, update it
@@ -448,6 +457,13 @@ exports.deleteCourse = async (req, res) => {
     const course = await Course.findById(courseId)
     if (!course) {
       return res.status(404).json({ message: "Course not found" })
+    }
+
+    if (course.instructor.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only delete your own courses",
+      })
     }
 
     // Unenroll students from the course

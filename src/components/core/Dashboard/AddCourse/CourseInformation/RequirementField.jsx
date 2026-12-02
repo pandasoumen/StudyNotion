@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 
-const RequirementField = ({name, label, register, errors, setValue, getValues}) => {
+const RequirementField = ({name, label, register, errors, setValue, initialRequirements}) => {
     const [requirement, setRequirement] = useState("");
     const [requirementList, setRequirementList] = useState([]);
 
@@ -8,18 +8,21 @@ const RequirementField = ({name, label, register, errors, setValue, getValues}) 
     useEffect(()=> {
         register(name, {
             required:true,
-            // validate: (value) => value.length > 0
         })
-    },[])
+    },[name, register])
+
+    useEffect(() => {
+        setRequirementList(Array.isArray(initialRequirements) ? initialRequirements : [])
+    }, [initialRequirements])
 
     useEffect(()=> {
         setValue(name, requirementList);
-    },[requirementList])
+    },[name, requirementList, setValue])
 
     const handleAddRequirement = () => {
         if(requirement) {
             setRequirementList([...requirementList, requirement]);
-            //setRequirement("");
+            setRequirement("");
         }
     }
 
