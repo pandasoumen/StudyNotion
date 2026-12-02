@@ -2,6 +2,7 @@ services:
   - type: web
     name: studynotion-api
     runtime: node
+    plan: free
     branch: main
     rootDir: SERVER
     buildCommand: npm ci
