@@ -1,10 +1,13 @@
 services:
   - type: web
     name: studynotion-api
-    env: node
+    runtime: node
+    branch: main
     rootDir: SERVER
     buildCommand: npm ci
     startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: commit
     envVars:
       - key: MONGODB_URL
         sync: false
